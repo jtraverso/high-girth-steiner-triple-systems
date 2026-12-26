@@ -19,9 +19,8 @@ The number of vertices of the abstract construction of `KSSS/Absorber.lean` (on 
 
 Implementation note: the arithmetic is proved over plain natural numbers (`size_arith`) and only
 instantiated with `NM` at the end, and `size_bound` hides the constant behind an existential.
-`NM` is a supremum over all graphs on `Fin k`, `k ≤ 24`; any kernel reduction of an arithmetic
-expression containing it (e.g. inside an `omega` certificate) tries to evaluate it and exhausts
-memory.
+`NM` is a chosen upper bound over all graphs on `Fin k`, `k ≤ 24`. It must not be defined as the supremum
+itself: a kernel that unfolds it tries to evaluate that supremum and exhausts its memory or stack.
 -/
 
 @[expose] public section

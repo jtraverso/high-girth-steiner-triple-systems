@@ -95,14 +95,19 @@ noncomputable def absN (k : ℕ) (F' : Finset (Finset (Fin k))) : ℕ :=
       h.1 h.2))
     (fun _ => 0)
 
-/-- A uniform bound for the absorbers of graphs on at most `24` vertices. -/
-noncomputable def NM : ℕ :=
-  (range 25).sup (fun k => (univ : Finset (Finset (Finset (Fin k)))).sup (absN k))
+theorem exists_absN_bound :
+    ∃ M : ℕ, ∀ k : ℕ, k ≤ 24 → ∀ F' : Finset (Finset (Fin k)), absN k F' ≤ M :=
+  ⟨(range 25).sup (fun k => (univ : Finset (Finset (Finset (Fin k)))).sup (absN k)),
+    fun k hk F' => (le_sup (f := absN k) (mem_univ F')).trans
+      (le_sup (f := fun k => (univ : Finset (Finset (Finset (Fin k)))).sup (absN k))
+        (mem_range.2 (by omega)))⟩
+
+/-- A uniform bound for the absorbers of graphs on at most `24` vertices. It is a chosen bound, not the
+supremum itself, so that no kernel can unfold it to a supremum over all these graphs. -/
+noncomputable def NM : ℕ := Classical.choose exists_absN_bound
 
 theorem absN_le_NM {k : ℕ} (hk : k ≤ 24) (F' : Finset (Finset (Fin k))) : absN k F' ≤ NM :=
-  (le_sup (f := absN k) (mem_univ F')).trans
-    (le_sup (f := fun k => (univ : Finset (Finset (Finset (Fin k)))).sup (absN k))
-      (mem_range.2 (by omega)))
+  Classical.choose_spec exists_absN_bound k hk F'
 
 open RefinedAbsorption in
 theorem absN_spec {k : ℕ} {F' : Finset (Finset (Fin k))} (h1 : IsRGraph 2 F')
