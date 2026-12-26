@@ -1,0 +1,4 @@
+/- Axioms of the compared theorem. Copy to a `.lean` file and run with `lake env lean`. -/
+module
+import HighGirthSTSSolution
+#print axioms KSSS.theorem_1_1

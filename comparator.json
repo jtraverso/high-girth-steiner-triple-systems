@@ -1,0 +1,14 @@
+{
+  "challenge_module": "HighGirthSTSChallenge",
+  "solution_module": "HighGirthSTSSolution",
+  "theorem_names": [
+    "KSSS.theorem_1_1"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

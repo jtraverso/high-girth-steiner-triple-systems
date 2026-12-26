@@ -1,0 +1,36 @@
+name = "high_girth_steiner"
+version = "0.1.0"
+defaultTargets = ["KSSS", "HighGirthSTSChallenge", "HighGirthSTSSolution"]
+requiresModuleSystem = true
+
+[leanOptions]
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0-rc3"
+
+# PALOMAR-2026-10-29-000005
+[[require]]
+name = "refined_absorption"
+git = "https://github.com/jtraverso/refined-absorption-lean"
+rev = "5bfe5c7346a7b245581152dccebe363e22f072b6"
+
+# PALOMAR-2026-10-17-000004
+[[require]]
+name = "egj_pseudorandom"
+git = "https://github.com/jtraverso/pseudorandom-hypergraph-matchings"
+rev = "3957f3c0dbc34fd310cb5fecf7941fddc9ef6c8f"
+
+[[lean_lib]]
+name = "KSSS"
+globs = ["KSSS.+"]
+
+[[lean_lib]]
+name = "HighGirthSTSChallenge"
+roots = ["HighGirthSTSChallenge"]
+
+[[lean_lib]]
+name = "HighGirthSTSSolution"
+roots = ["HighGirthSTSSolution"]

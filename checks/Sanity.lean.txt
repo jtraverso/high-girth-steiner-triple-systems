@@ -1,0 +1,97 @@
+/-
+Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Juan Pablo Traverso Gianini
+-/
+module
+
+public import HighGirthSTSSolution
+
+/-!
+# Smallest cases of the definitions used in Theorem 1.1
+
+* orders `1`, `3`: the empty system and the single triple are Steiner triple systems;
+* order `7`: the Fano plane is a Steiner triple system of girth exactly `6` (no configuration for `j = 4, 5`, a
+  `(6, 4)`-configuration), so the condition on configurations is neither void nor automatic, and "`N` large" is needed;
+* order `4`: the four triples of a `4`-set are not a Steiner triple system;
+* Theorem 1.1 is the statement with `GirthGT`, and for the exponent `g = 6` it gives systems without `(6, 4)`-configurations.
+-/
+
+namespace KSSS.Sanity
+
+open Finset
+
+theorem isSTS_iff {V : Type*} [DecidableEq V] (𝓣 : Finset (Finset V)) :
+    IsSTS 𝓣 ↔ (∀ T ∈ 𝓣, T.card = 3) ∧
+      ∀ a b : V, a ≠ b → (𝓣.filter (fun T => a ∈ T ∧ b ∈ T)).card = 1 := by
+  have key : ∀ a b : V, (∃! T, T ∈ 𝓣 ∧ ({a, b} : Finset V) ⊆ T) ↔
+      (𝓣.filter (fun T => a ∈ T ∧ b ∈ T)).card = 1 := fun a b => by
+    rw [card_eq_one]
+    constructor
+    · rintro ⟨T, hT, hu⟩
+      refine ⟨T, ?_⟩
+      ext T'
+      simp only [insert_subset_iff, singleton_subset_iff] at hT hu
+      simp only [mem_filter, mem_singleton]
+      exact ⟨fun h' => hu T' h', fun h' => h' ▸ hT⟩
+    · rintro ⟨T, hT⟩
+      have h1 : ∀ T', (T' ∈ 𝓣 ∧ a ∈ T' ∧ b ∈ T') ↔ T' = T := fun T' => by
+        rw [← mem_singleton, ← hT, mem_filter]
+      simp only [insert_subset_iff, singleton_subset_iff]
+      exact ⟨T, (h1 T).2 rfl, fun T' h' => (h1 T').1 h'⟩
+  refine and_congr Iff.rfl ⟨fun h a b hab => (key a b).1 (h _ (card_pair hab)), fun h e he => ?_⟩
+  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 he
+  exact (key a b).2 (h a b hab)
+
+/-- The Fano plane. -/
+def fano : Finset (Finset (Fin 7)) :=
+  {{0, 1, 2}, {0, 3, 4}, {0, 5, 6}, {1, 3, 5}, {1, 4, 6}, {2, 3, 6}, {2, 4, 5}}
+
+example : IsSTS (∅ : Finset (Finset (Fin 1))) := by rw [isSTS_iff]; decide
+
+example : IsSTS ({{0, 1, 2}} : Finset (Finset (Fin 3))) := by rw [isSTS_iff]; decide
+
+example : ¬ IsSTS ({{0, 1, 2}, {0, 1, 3}, {0, 2, 3}, {1, 2, 3}} : Finset (Finset (Fin 4))) := by
+  rw [isSTS_iff]; decide
+
+set_option maxRecDepth 20000 in
+example : ¬ IsSTS (∅ : Finset (Finset (Fin 7))) := by rw [isSTS_iff]; decide
+
+set_option maxRecDepth 20000 in
+example : IsSTS fano := by rw [isSTS_iff]; decide
+
+set_option maxRecDepth 20000 in
+example : HasConfig fano 6 := by
+  refine ⟨{{0, 1, 2}, {0, 3, 4}, {1, 3, 5}, {2, 4, 5}}, by decide, by decide, ?_⟩
+  exact (card_le_card (show _ ⊆ ({0, 1, 2, 3, 4, 5} : Finset (Fin 7)) from
+    biUnion_subset.2 (by decide))).trans (by decide)
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 2000000 in
+example : GirthGT fano 5 := by
+  have h2 : ∀ S ∈ fano, ∀ T ∈ fano, S ≠ T → 4 < (S ∪ T).card := by decide
+  have h3 : ∀ S ∈ fano, ∀ T ∈ fano, S ≠ T → ∀ W ∈ fano, S ≠ W → T ≠ W →
+      5 < (S ∪ (T ∪ W)).card := by decide
+  have hv : ∀ (𝓢 : Finset (Finset (Fin 7))) (Y : Finset (Fin 7)), (∀ v ∈ Y, ∃ T ∈ 𝓢, v ∈ T) →
+      Y.card ≤ (vset 𝓢).card := fun 𝓢 Y h =>
+    card_le_card fun v hv => by obtain ⟨T, hT, hv'⟩ := h v hv; exact mem_biUnion.2 ⟨T, hT, hv'⟩
+  rintro j h4 h5 ⟨𝓢, hS, hc, hle⟩
+  obtain rfl | rfl : j = 4 ∨ j = 5 := by omega
+  · obtain ⟨S, T, hST, rfl⟩ := card_eq_two.1 (show 𝓢.card = 2 by omega)
+    have h6 := h2 S (hS (by simp)) T (hS (by simp)) hST
+    have h7 := hv {S, T} (S ∪ T) (fun v hv => by simpa using hv)
+    omega
+  · obtain ⟨S, T, W, hST, hSW, hTW, rfl⟩ := card_eq_three.1 (show 𝓢.card = 3 by omega)
+    have h6 := h3 S (hS (by simp)) T (hS (by simp)) hST W (hS (by simp)) hSW hTW
+    have h7 := hv {S, T, W} (S ∪ (T ∪ W)) (fun v hv => by simpa using hv)
+    omega
+
+example (g : ℕ) : ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → (N % 6 = 1 ∨ N % 6 = 3) →
+    ∃ 𝓣 : Finset (Finset (Fin N)), IsSTS 𝓣 ∧ GirthGT 𝓣 g := theorem_1_1 g
+
+example : ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → (N % 6 = 1 ∨ N % 6 = 3) →
+    ∃ 𝓣 : Finset (Finset (Fin N)), IsSTS 𝓣 ∧ ¬ HasConfig 𝓣 6 := by
+  obtain ⟨N₀, h⟩ := theorem_1_1 6
+  exact ⟨N₀, fun N h1 h2 => (h N h1 h2).imp fun 𝓣 h3 => ⟨h3.1, h3.2 6 (by norm_num) le_rfl⟩⟩
+
+end KSSS.Sanity

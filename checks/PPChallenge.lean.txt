@@ -1,0 +1,9 @@
+/- Elaborated statement and definitions with `pp.all`; the outputs of `PPChallenge` and `PPSolution` must agree. -/
+module
+import HighGirthSTSChallenge
+set_option pp.all true
+#check @KSSS.theorem_1_1
+#print KSSS.vset
+#print KSSS.IsConfig
+#print KSSS.HasConfig
+#print KSSS.IsSTS

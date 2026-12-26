@@ -1,0 +1,45 @@
+/-
+Strict comparison data (same traversal idea as the Palomar comparator): for every name of
+`comparator.json` and every project constant reachable from its type (and from its value, for
+definitions), print the kind, the universe parameters and the structural hashes of type and value.
+Run from the project root; the output must be identical for the Challenge and the Solution.
+-/
+import Lean
+import HighGirthSTSSolution
+
+open Lean
+
+partial def visit (env : Environment) (roots : NameSet) :
+    List Name → NameSet → Array String → NameSet × Array String
+  | [], s, out => (s, out)
+  | n :: rest, s, out =>
+    if s.contains n then visit env roots rest s out else
+    let s := s.insert n
+    match env.find? n with
+    | none => visit env roots rest s (out.push s!"{n} MISSING")
+    | some c =>
+      let isThm := roots.contains n || (match c with | .thmInfo _ => true | _ => false)
+      let val := if isThm then "-" else
+        match c.value? (allowOpaque := true) with
+        | some v => toString v.hash
+        | none => "none"
+      let kind := if isThm then "thm" else match c with
+        | .defnInfo _ => "def" | .inductInfo i => s!"ind {i.ctors}" | .ctorInfo _ => "ctor"
+        | .recInfo _ => "rec" | .axiomInfo _ => "AXIOM" | .opaqueInfo _ => "opaque" | _ => "other"
+      let deps := c.type.getUsedConstants ++
+        (if isThm then #[] else ((c.value? (allowOpaque := true)).map (·.getUsedConstants)).getD #[])
+        ++ (match c with | .inductInfo i => i.ctors.toArray | _ => #[])
+      let deps := deps.toList.filter fun d => ("KSSS".isPrefixOf ((privateToUserName d).toString))
+      visit env roots (deps ++ rest) s
+        (out.push s!"{n} | {kind} | {c.levelParams} | {c.type.hash} | {val}")
+
+run_cmd do
+  let txt ← IO.FS.readFile "comparator.json"
+  let .ok j := Json.parse txt | throwError "json"
+  let .ok ths := j.getObjValAs? (Array String) "theorem_names" | throwError "theorem_names"
+  let .ok dfs := j.getObjValAs? (Array String) "definition_names" | throwError "definition_names"
+  let tn := ths.map String.toName
+  let roots := tn.foldl (fun s n => s.insert n) ({} : NameSet)
+  let (_, out) := visit (← getEnv) roots (tn.toList ++ (dfs.map String.toName).toList) {} #[]
+  IO.println s!"{ths.size} theorems, {dfs.size} definitions, {out.size} project constants"
+  for l in out do IO.println l
